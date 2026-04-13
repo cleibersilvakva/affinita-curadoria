@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ── Helpers ──────────────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'admin';
+    }
+
+    function isValidImage() {
+      return request.resource.contentType.matches('image/.*') &&
+             request.resource.size < 20 * 1024 * 1024; // 20MB max
+    }
+
+    // ── User uploads (temp) ───────────────────────────────────
+    // Path: uploads-temp/{userId}/{jobId}/{filename}
+    match /uploads-temp/{userId}/{jobId}/{filename} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId && isValidImage();
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if false;
+    }
+
+    // ── Anonymous uploads (temp) ──────────────────────────────
+    // Path: uploads-anon/{sessionId}/{jobId}/{filename}
+    match /uploads-anon/{sessionId}/{jobId}/{filename} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidImage();
+      allow delete: if isAuthenticated();
+      allow update: if false;
+    }
+
+    // ── Generated results (private until revealed) ────────────
+    // Path: results-temp/{userId}/{jobId}/{filename}
+    match /results-temp/{userId}/{jobId}/{filename} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if false; // server-side only via Admin SDK
+    }
+
+    // ── Catalog images (public read) ──────────────────────────
+    // Path: catalog/{productId}/{filename}
+    match /catalog/{productId}/{filename} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

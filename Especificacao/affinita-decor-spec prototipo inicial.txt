@@ -1,0 +1,101 @@
+# Especificação Funcional e Técnica: Affinita Decor
+
+## 1. Visão Geral
+O **Affinita Decor** é uma aplicação web baseada em Inteligência Artificial projetada para auxiliar no planejamento e inspiração de mesas postas e eventos intimistas. O sistema permite que o usuário utilize seus próprios itens de decoração como base para criar composições elegantes, complementadas por sugestões de produtos reais disponíveis no mercado.
+
+---
+
+## 2. Especificação Funcional
+
+### 2.1. Objetivos do Usuário
+- Obter inspiração visual para montar uma mesa posta.
+- Descobrir como combinar itens que já possui com novos elementos.
+- Encontrar produtos reais para compra que harmonizem com seu estilo.
+
+### 2.2. Fluxo Principal (User Journey)
+1. **Upload de Itens:** O usuário faz upload de fotos de seus próprios objetos (pratos, talheres, guardanapos, etc.).
+2. **Configuração de Estilo:** O usuário seleciona um dos estilos pré-definidos:
+   - Romântico
+   - Minimalista
+   - Rústico Chic
+   - Tropical
+3. **Configuração de Ocasião:** O usuário seleciona o contexto do evento:
+   - Jantar Especial
+   - Festa Intimista
+   - Café da Manhã
+   - Brunch
+4. **Geração de Composição:** O sistema processa as imagens e preferências via IA.
+5. **Visualização de Resultados:**
+   - Exibição de uma imagem fotorrealista da mesa montada.
+   - Listagem de produtos sugeridos com nome, preço e link de compra.
+6. **Reinicialização:** Opção para limpar os dados e iniciar uma nova consulta.
+
+### 2.3. Requisitos de Interface (UI/UX)
+- **Estética Editorial:** Design limpo, sofisticado, utilizando tipografia serifada para títulos (Cormorant Garamond) e sans-serif para leitura (Inter).
+- **Feedback Visual:** Uso de spinners e mensagens de progresso durante o processamento pesado da IA.
+- **Responsividade:** Interface adaptável para dispositivos móveis e desktop.
+
+---
+
+## 3. Especificação Técnica
+
+### 3.1. Stack Tecnológica
+- **Frontend:** React 19, TypeScript.
+- **Estilização:** Tailwind CSS (utilizando classes utilitárias e configuração de temas).
+- **Build Tool:** Vite.
+- **IA SDK:** `@google/genai` (Google Generative AI SDK).
+
+### 3.2. Integração com Inteligência Artificial (Gemini API)
+A aplicação utiliza uma abordagem multimodal em duas etapas:
+
+#### Etapa 1: Análise e Pesquisa (Grounding)
+- **Modelo:** `gemini-2.5-flash`
+- **Input:** Imagens enviadas pelo usuário + Prompt de contexto (Estilo e Ocasião).
+- **Funcionalidade:** Utiliza a ferramenta `googleSearch` para encontrar 5 produtos REAIS no domínio `mercadolivre.com.br`.
+- **Output esperado:** JSON contendo a lista de produtos e um prompt detalhado para geração de imagem.
+
+#### Etapa 2: Geração de Imagem
+- **Modelo:** `gemini-2.5-flash-image`
+- **Input:** Prompt gerado na Etapa 1.
+- **Output:** Imagem fotorrealista em formato base64.
+
+### 3.3. Modelagem de Dados (TypeScript)
+
+```typescript
+export interface UploadedFile {
+  id: string;
+  name: string;
+  preview: string; // base64 data URL para exibição
+  base64: string;  // string base64 pura para a API
+  mimeType: string;
+}
+
+export interface SuggestedProduct {
+  name: string;
+  description: string;
+  price: string;
+  link: string;
+  imageUrl: string;
+}
+
+export interface CompositionResult {
+  generatedImage: string; // base64 da imagem gerada
+  suggestedProducts: SuggestedProduct[];
+}
+```
+
+### 3.4. Estrutura de Arquivos Recomendada
+- `/src/components/`: Componentes reutilizáveis (Header, Uploader, ProductCard, etc.).
+- `/src/services/`: Lógica de integração com APIs externas (Gemini).
+- `/src/types.ts`: Definições de interfaces globais.
+- `/src/App.tsx`: Orquestração do estado global e fluxo da aplicação.
+
+### 3.5. Variáveis de Ambiente
+- `GEMINI_API_KEY`: Chave de acesso obrigatória para os serviços do Google AI Studio.
+
+---
+
+## 4. Regras de Negócio e Restrições
+- **Sanitização:** As imagens devem ser convertidas para base64 antes do envio para a API.
+- **Tratamento de Erros:** Falhas na API de IA devem ser capturadas e exibidas de forma amigável ao usuário, sem expor detalhes técnicos sensíveis.
+- **Performance:** O processamento de imagem e busca pode levar entre 10 a 20 segundos; a UI deve manter o usuário engajado com estados de "loading" informativos.
